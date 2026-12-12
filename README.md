@@ -58,7 +58,8 @@ sonProyectoAlgoritmica/
 ├── tests/
 │   └── test_algoritmos.cpp         # Pruebas unitarias de algoritmos, trazas y flujo
 ├── docs/
-│   └── defensa.md                  # Guion de exposición, complejidades y preguntas de defensa
+│   ├── defensa.md                  # Guion de exposición, complejidades y preguntas de defensa
+│   └── caso_ejemplo_exposicion.md  # Caso de ejemplo paso a paso con datos reales del sistema
 └── Makefile                        # Compilación en Windows (MSYS2 UCRT64)
 ```
 
@@ -96,4 +97,5 @@ mingw32-make clean
 
 ## Material para Defensa en Clase
 
-Consultar [`docs/defensa.md`](docs/defensa.md) para el guion de exposición, la demostración detallada del porqué de cada complejidad algorítmica y el banco de preguntas frecuentes de defensa.
+- [`docs/defensa.md`](docs/defensa.md): guion de exposición, demostración detallada del porqué de cada complejidad algorítmica y banco de preguntas frecuentes de defensa.
+- [`docs/caso_ejemplo_exposicion.md`](docs/caso_ejemplo_exposicion.md): recorrido paso a paso con un caso real completo (números exactos de cada módulo y demostración de desvío por tráfico).
