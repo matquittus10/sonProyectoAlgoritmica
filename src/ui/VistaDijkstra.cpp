@@ -191,13 +191,83 @@ void VistaDijkstra::dibujar_panel(SistemaLogistico& sys) {
         }
         ImGui::BulletText("Carga lote: %d | Destinos: %d", desp.carga_total, (int)desp.rutas_destinos.size());
         ImGui::BulletText("Suma rutas: %.1f min", desp.tiempo_estimado_total);
+
+        // Lista detallada de cada destino y su ruta optima para este repartidor
+        ImGui::BeginChild("##dest_rep_list", ImVec2(-1.0f, 104.0f), ImGuiChildFlags_Borders);
+        if (desp.rutas_destinos.empty()) {
+            ImGui::TextDisabled("Sin destinos asignados.");
+        } else {
+            for (const auto& ruta : desp.rutas_destinos) {
+                std::string nom = (ruta.destino >= 0 && ruta.destino < n_nodos)
+                                      ? sys.escenario.nodos[ruta.destino].nombre
+                                      : "?";
+                if (ruta.alcanzable) {
+                    ImGui::TextColored(ImVec4(0.45f, 0.88f, 0.98f, 1.0f), "[%d] %s (%.1fm)",
+                                       ruta.destino, nom.c_str(), ruta.tiempo_total);
+                    std::string sec;
+                    for (size_t k = 0; k < ruta.camino.size(); ++k) {
+                        if (k > 0) sec += "->";
+                        sec += std::to_string(ruta.camino[k]);
+                    }
+                    ImGui::TextDisabled("  Ruta: %s", sec.c_str());
+                } else {
+                    ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.35f, 1.0f), "[%d] %s (inalcanzable)",
+                                       ruta.destino, nom.c_str());
+                }
+            }
+        }
+        ImGui::EndChild();
     }
 
     ImGui::Spacing();
     ImGui::Separator();
 
-    // --- 2. Editor de trafico en vivo ---
-    ImGui::Text("2. Trafico en Vivo (t = d * factor):");
+    // --- Lista de pedidos del turno (clic para resaltar su destino en el mapa) ---
+    ImGui::Text("2. Pedidos del Turno (%d):", (int)sys.escenario.pedidos.size());
+    ImGui::BeginChild("##ped_dijk_list", ImVec2(-1.0f, 112.0f), ImGuiChildFlags_Borders);
+    if (sys.escenario.pedidos.empty()) {
+        ImGui::TextDisabled("No hay pedidos cargados.");
+    } else {
+        // Mapa pedido -> repartidor
+        std::vector<int> rep_de_ped(sys.escenario.pedidos.size(), -1);
+        for (const auto& d : sys.resumen_despacho.despachos) {
+            for (int pidx : d.indices_pedidos) {
+                if (pidx >= 0 && pidx < (int)rep_de_ped.size()) {
+                    rep_de_ped[pidx] = d.repartidor_id;
+                }
+            }
+        }
+
+        for (int i = 0; i < (int)sys.escenario.pedidos.size(); ++i) {
+            const auto& p = sys.escenario.pedidos[i];
+            std::string dnom = (p.nodo_destino >= 0 && p.nodo_destino < n_nodos)
+                                   ? sys.escenario.nodos[p.nodo_destino].nombre
+                                   : "?";
+            RutaOptima rp = sys.router.reconstruir_camino(p.nodo_destino);
+            char row[140];
+            if (rp.alcanzable) {
+                std::snprintf(row, sizeof(row), "%s (w=%d, R%d) -> [%d] %s (%.1fm)",
+                              p.codigo.c_str(), p.peso, rep_de_ped[i],
+                              p.nodo_destino, dnom.c_str(), rp.tiempo_total);
+            } else {
+                std::snprintf(row, sizeof(row), "%s (w=%d, R%d) -> [%d] %s (INF)",
+                              p.codigo.c_str(), p.peso, rep_de_ped[i],
+                              p.nodo_destino, dnom.c_str());
+            }
+            bool sel = (modo_ruta == 0 && destino_sel == p.nodo_destino);
+            if (ImGui::Selectable(row, sel)) {
+                destino_sel = p.nodo_destino;
+                modo_ruta = 0;
+            }
+        }
+    }
+    ImGui::EndChild();
+
+    ImGui::Spacing();
+    ImGui::Separator();
+
+    // --- 3. Editor de trafico en vivo ---
+    ImGui::Text("3. Trafico en Vivo (t = d * factor):");
     if (n_aristas > 0) {
         auto& ar = sys.escenario.aristas[arista_sel];
         char arLbl[96];

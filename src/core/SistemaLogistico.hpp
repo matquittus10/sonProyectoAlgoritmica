@@ -66,7 +66,9 @@ public:
 
     // Modulo 2
     void agregar_pedido(const string& codigo, int franja_id, int peso, int nodo_destino, const string& zona);
+    void eliminar_pedido(int indice);
     void eliminar_ultimo_pedido();
+    void limpiar_pedidos();
     ResultadoBalanceo ejecutar_balanceo(bool grabar_traza = true, bool auto_play = true);
 
     // Modulo 3

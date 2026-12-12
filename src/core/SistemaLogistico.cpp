@@ -82,10 +82,10 @@ void SistemaLogistico::agregar_pedido(const string& codigo, int franja_id, int p
     }
 }
 
-void SistemaLogistico::eliminar_ultimo_pedido() {
-    if (escenario.pedidos.empty()) return;
-    int franja_id = escenario.pedidos.back().franja_id;
-    escenario.pedidos.pop_back();
+void SistemaLogistico::eliminar_pedido(int indice) {
+    if (indice < 0 || indice >= (int)escenario.pedidos.size()) return;
+    int franja_id = escenario.pedidos[indice].franja_id;
+    escenario.pedidos.erase(escenario.pedidos.begin() + indice);
 
     if (franja_id >= 0 && franja_id < (int)escenario.franjas.size()) {
         seg_tree.actualizar(franja_id, -1);
@@ -93,6 +93,15 @@ void SistemaLogistico::eliminar_ultimo_pedido() {
         ultima_consulta_st = seg_tree.consulta(rango_consulta_l, rango_consulta_r);
         k_sugerido = seg_tree.sugerir_repartidores(rango_consulta_l, rango_consulta_r);
     }
+}
+
+void SistemaLogistico::eliminar_ultimo_pedido() {
+    if (escenario.pedidos.empty()) return;
+    eliminar_pedido((int)escenario.pedidos.size() - 1);
+}
+
+void SistemaLogistico::limpiar_pedidos() {
+    escenario.pedidos.clear();
 }
 
 ResultadoBalanceo SistemaLogistico::ejecutar_balanceo(bool grabar_traza, bool auto_play) {

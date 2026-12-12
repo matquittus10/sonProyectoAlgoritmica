@@ -41,19 +41,19 @@ bool VistaBusquedaBinaria::dibujar_panel(SistemaLogistico& sys) {
     ImGui::Separator();
 
     // --- Gestion interactiva de pedidos ---
-    ImGui::Text("2. Ingresar / Editar Pedidos:");
+    ImGui::Text("2. Definir / Editar Pedidos:");
     int n_nodos = (int)sys.escenario.nodos.size();
     int n_franjas = (int)sys.escenario.franjas.size();
     if (n_nodos > 1) nuevo_destino = std::max(1, std::min(nuevo_destino, n_nodos - 1));
     if (n_franjas > 0) nueva_franja = std::max(0, std::min(nueva_franja, n_franjas - 1));
 
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderInt("##nuevo_w", &nuevo_peso, 5, 50, "Peso nuevo pedido: %d");
+    ImGui::SliderInt("##nuevo_w", &nuevo_peso, 1, 80, "Peso nuevo pedido: %d");
 
     if (n_nodos > 1) {
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::BeginCombo("##nuevo_dest",
-                              ("Destino: [" + std::to_string(nuevo_destino) + "] " +
+                              ("Destino nuevo: [" + std::to_string(nuevo_destino) + "] " +
                                sys.escenario.nodos[nuevo_destino].nombre).c_str())) {
             for (int i = 1; i < n_nodos; ++i) {
                 std::string lbl = "[" + std::to_string(i) + "] " + sys.escenario.nodos[i].nombre;
@@ -65,17 +65,35 @@ bool VistaBusquedaBinaria::dibujar_panel(SistemaLogistico& sys) {
         }
     }
 
+    if (n_franjas > 0) {
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##nueva_franja",
+                              ("Franja: [" + std::to_string(nueva_franja) + "] " +
+                               sys.escenario.franjas[nueva_franja].etiqueta).c_str())) {
+            for (int i = 0; i < n_franjas; ++i) {
+                std::string lbl = "[" + std::to_string(i) + "] " + sys.escenario.franjas[i].etiqueta;
+                if (ImGui::Selectable(lbl.c_str(), nueva_franja == i)) {
+                    nueva_franja = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
+
     float avail = ImGui::GetContentRegionAvail().x;
     if (ImGui::Button("+ Agregar Pedido", ImVec2(avail * 0.56f, 26.0f))) {
+        int next_num = sys.escenario.pedidos.empty() ? 1 : (sys.escenario.pedidos.back().id + 1);
         char cod[24];
-        std::snprintf(cod, sizeof(cod), "PED-%02d", (int)sys.escenario.pedidos.size() + 1);
+        std::snprintf(cod, sizeof(cod), "PED-%02d", next_num);
         std::string zona = (nuevo_destino < n_nodos) ? sys.escenario.nodos[nuevo_destino].nombre : "Urbana";
         sys.agregar_pedido(cod, nueva_franja, nuevo_peso, nuevo_destino, zona);
+        pedido_edit_idx = (int)sys.escenario.pedidos.size() - 1;
         sys.ejecutar_balanceo(true, true);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Quitar Ultimo", ImVec2(-1.0f, 26.0f))) {
-        sys.eliminar_ultimo_pedido();
+    if (ImGui::Button("Limpiar Lista", ImVec2(-1.0f, 26.0f))) {
+        sys.limpiar_pedidos();
+        pedido_edit_idx = 0;
         sys.ejecutar_balanceo(true, false);
         sys.player_bb.ir_al_final();
     }
@@ -85,22 +103,64 @@ bool VistaBusquedaBinaria::dibujar_panel(SistemaLogistico& sys) {
         pedido_edit_idx = std::max(0, std::min(pedido_edit_idx, m - 1));
         auto& ped = sys.escenario.pedidos[pedido_edit_idx];
 
-        ImGui::SetNextItemWidth(avail * 0.48f);
-        if (ImGui::BeginCombo("##edit_ped", ped.codigo.c_str())) {
+        ImGui::Spacing();
+        ImGui::TextDisabled("Editar pedido existente (o clic en el bloque):");
+
+        std::string dest_actual = (ped.nodo_destino >= 0 && ped.nodo_destino < n_nodos)
+                                      ? sys.escenario.nodos[ped.nodo_destino].nombre
+                                      : "?";
+        std::string cur_lbl = ped.codigo + " | w=" + std::to_string(ped.peso) +
+                              " -> [" + std::to_string(ped.nodo_destino) + "] " + dest_actual;
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##edit_ped", cur_lbl.c_str())) {
             for (int i = 0; i < m; ++i) {
-                std::string lbl = sys.escenario.pedidos[i].codigo + " (w=" +
-                                  std::to_string(sys.escenario.pedidos[i].peso) + ")";
+                const auto& pi = sys.escenario.pedidos[i];
+                std::string dname = (pi.nodo_destino >= 0 && pi.nodo_destino < n_nodos)
+                                        ? sys.escenario.nodos[pi.nodo_destino].nombre
+                                        : "?";
+                std::string lbl = pi.codigo + " | w=" + std::to_string(pi.peso) +
+                                  " -> [" + std::to_string(pi.nodo_destino) + "] " + dname;
                 if (ImGui::Selectable(lbl.c_str(), pedido_edit_idx == i)) {
                     pedido_edit_idx = i;
                 }
             }
             ImGui::EndCombo();
         }
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(-1.0f);
-        if (ImGui::SliderInt("##edit_w", &ped.peso, 1, 60, "w=%d")) {
+
+        // Editar peso y destino del pedido seleccionado
+        auto& ped_sel = sys.escenario.pedidos[pedido_edit_idx];
+        ImGui::SetNextItemWidth(avail * 0.52f);
+        if (ImGui::SliderInt("##edit_w", &ped_sel.peso, 1, 80, "Peso: %d")) {
             sys.ejecutar_balanceo(true, false);
             sys.player_bb.ir_al_final();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Eliminar", ImVec2(-1.0f, 24.0f))) {
+            sys.eliminar_pedido(pedido_edit_idx);
+            if (pedido_edit_idx >= (int)sys.escenario.pedidos.size() && pedido_edit_idx > 0) {
+                pedido_edit_idx--;
+            }
+            sys.ejecutar_balanceo(true, false);
+            sys.player_bb.ir_al_final();
+        }
+
+        if (pedido_edit_idx < (int)sys.escenario.pedidos.size() && n_nodos > 1) {
+            auto& ps = sys.escenario.pedidos[pedido_edit_idx];
+            std::string d_lbl = "Destino: [" + std::to_string(ps.nodo_destino) + "] " +
+                                sys.escenario.nodos[ps.nodo_destino].nombre;
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::BeginCombo("##edit_dest", d_lbl.c_str())) {
+                for (int i = 1; i < n_nodos; ++i) {
+                    std::string lbl = "[" + std::to_string(i) + "] " + sys.escenario.nodos[i].nombre;
+                    if (ImGui::Selectable(lbl.c_str(), ps.nodo_destino == i)) {
+                        ps.nodo_destino = i;
+                        ps.zona = sys.escenario.nodos[i].nombre;
+                        sys.ejecutar_balanceo(true, false);
+                        sys.player_bb.ir_al_final();
+                    }
+                }
+                ImGui::EndCombo();
+            }
         }
     }
 
@@ -225,10 +285,10 @@ void VistaBusquedaBinaria::dibujar_canvas(SistemaLogistico& sys, Rectangle area)
     DrawText(tMid, (int)(xMid - MeasureText(tMid, 12) * 0.5f), (int)(lineY - 26.0f), 12, midCol);
 
     // --- ZONA 2: Secuencia Contigua de Pedidos (M elementos) ---
-    Rectangle pedArea = {area.x + 16.0f, rectaArea.y + rectaArea.height + 10.0f, area.width - 32.0f, 88.0f};
+    Rectangle pedArea = {area.x + 16.0f, rectaArea.y + rectaArea.height + 10.0f, area.width - 32.0f, 96.0f};
     DrawRectangleRounded(pedArea, 0.06f, 6, Color{24, 30, 44, 255});
     DrawRectangleRoundedLinesEx(pedArea, 0.06f, 6, 1.0f, Color{45, 56, 78, 255});
-    DrawText("Secuencia Contigua de Pedidos (orden fijo por prioridad/zona):",
+    DrawText("Secuencia Contigua de Pedidos (clic en cualquier bloque para editar peso/destino):",
              (int)pedArea.x + 14, (int)pedArea.y + 8, 13, Color{190, 204, 224, 255});
 
     int m = (int)sys.escenario.pedidos.size();
@@ -242,41 +302,54 @@ void VistaBusquedaBinaria::dibujar_canvas(SistemaLogistico& sys, Rectangle area)
 
     float padX = 14.0f;
     float pSlot = (pedArea.width - padX * 2.0f) / (float)m;
-    float boxY = pedArea.y + 34.0f;
-    float boxH = 42.0f;
+    float boxY = pedArea.y + 32.0f;
+    float boxH = 54.0f;
+    Vector2 mouse = GetMousePosition();
+    bool click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !ImGui::GetIO().WantCaptureMouse;
 
     for (int i = 0; i < m; ++i) {
         float x = pedArea.x + padX + i * pSlot + 3.0f;
         float w = pSlot - 6.0f;
         bool es_actual = (i == paso.pedido_actual);
+        bool es_sel = (i == pedido_edit_idx);
         int rep = rep_de_pedido[i];
+
+        Rectangle blk = {x, boxY, w, boxH};
+        if (click && CheckCollisionPointRec(mouse, blk)) {
+            pedido_edit_idx = i;
+        }
 
         Color relleno = (rep >= 0) ? color_repartidor(rep) : Color{40, 48, 66, 255};
         if (es_actual && paso.fase == FaseBB::ResultadoInfactible) {
             relleno = Color{220, 62, 62, 255};
         }
 
-        DrawRectangleRounded(Rectangle{x, boxY, w, boxH}, 0.18f, 4, relleno);
+        DrawRectangleRounded(blk, 0.18f, 4, relleno);
         if (es_actual) {
             DrawRectangleRoundedLinesEx(Rectangle{x - 2, boxY - 2, w + 4, boxH + 4}, 0.18f, 4, 2.2f, WHITE);
             DrawTriangle(Vector2{x + w * 0.5f, boxY - 4.0f},
                          Vector2{x + w * 0.5f + 6.0f, boxY - 12.0f},
                          Vector2{x + w * 0.5f - 6.0f, boxY - 12.0f}, WHITE);
+        } else if (es_sel) {
+            DrawRectangleRoundedLinesEx(Rectangle{x - 1.5f, boxY - 1.5f, w + 3.0f, boxH + 3.0f},
+                                        0.18f, 4, 1.8f, Color{253, 224, 71, 255});
         }
 
         Color txtCol = (rep >= 0) ? Color{14, 18, 28, 255} : Color{220, 230, 245, 255};
-        char wTxt[16];
+        char wTxt[16], dTxt[16];
         std::snprintf(wTxt, sizeof(wTxt), "w=%d", sys.escenario.pedidos[i].peso);
+        std::snprintf(dTxt, sizeof(dTxt), "->N%d", sys.escenario.pedidos[i].nodo_destino);
         const char* cod = sys.escenario.pedidos[i].codigo.c_str();
 
         if (MeasureText(cod, 10) <= (int)w - 4) {
-            DrawText(cod, (int)(x + w * 0.5f - MeasureText(cod, 10) * 0.5f), (int)(boxY + 6), 10, txtCol);
+            DrawText(cod, (int)(x + w * 0.5f - MeasureText(cod, 10) * 0.5f), (int)(boxY + 5), 10, txtCol);
         } else {
             char shortC[8];
             std::snprintf(shortC, sizeof(shortC), "#%d", i + 1);
-            DrawText(shortC, (int)(x + w * 0.5f - MeasureText(shortC, 10) * 0.5f), (int)(boxY + 6), 10, txtCol);
+            DrawText(shortC, (int)(x + w * 0.5f - MeasureText(shortC, 10) * 0.5f), (int)(boxY + 5), 10, txtCol);
         }
-        DrawText(wTxt, (int)(x + w * 0.5f - MeasureText(wTxt, 11) * 0.5f), (int)(boxY + 22), 11, txtCol);
+        DrawText(wTxt, (int)(x + w * 0.5f - MeasureText(wTxt, 11) * 0.5f), (int)(boxY + 20), 11, txtCol);
+        DrawText(dTxt, (int)(x + w * 0.5f - MeasureText(dTxt, 10) * 0.5f), (int)(boxY + 37), 10, txtCol);
     }
 
     // --- ZONA 3: Contenedores de los K Repartidores ---

@@ -341,6 +341,52 @@ int main() {
                         filtro_rep_resumen = r;
                     }
                 }
+
+                // Detalle de pedidos y destinos del repartidor seleccionado
+                if (filtro_rep_resumen >= 0 &&
+                    filtro_rep_resumen < (int)sistema.resumen_despacho.despachos.size()) {
+                    const auto& desp = sistema.resumen_despacho.despachos[filtro_rep_resumen];
+                    int n_nodos = (int)sistema.escenario.nodos.size();
+
+                    ImGui::Spacing();
+                    ImGui::Separator();
+                    ImGui::TextColored(ImVec4(0.45f, 0.88f, 0.98f, 1.0f),
+                                       "Detalle Repartidor %d:", desp.repartidor_id);
+
+                    ImGui::BeginChild("##detalle_rep_resumen", ImVec2(-1.0f, 210.0f), ImGuiChildFlags_Borders);
+                    ImGui::Text("Pedidos asignados (%d):", (int)desp.indices_pedidos.size());
+                    for (int pidx : desp.indices_pedidos) {
+                        if (pidx < 0 || pidx >= (int)sistema.escenario.pedidos.size()) continue;
+                        const auto& p = sistema.escenario.pedidos[pidx];
+                        std::string nom = (p.nodo_destino >= 0 && p.nodo_destino < n_nodos)
+                                              ? sistema.escenario.nodos[p.nodo_destino].nombre
+                                              : "?";
+                        ImGui::BulletText("%s (w=%d) -> [%d] %s",
+                                          p.codigo.c_str(), p.peso, p.nodo_destino, nom.c_str());
+                    }
+
+                    ImGui::Spacing();
+                    ImGui::Text("Destinos y rutas optimas:");
+                    for (const auto& ruta : desp.rutas_destinos) {
+                        std::string nom = (ruta.destino >= 0 && ruta.destino < n_nodos)
+                                              ? sistema.escenario.nodos[ruta.destino].nombre
+                                              : "?";
+                        if (ruta.alcanzable) {
+                            ImGui::TextColored(ImVec4(0.45f, 0.92f, 0.65f, 1.0f), "[%d] %s (%.1f min)",
+                                               ruta.destino, nom.c_str(), ruta.tiempo_total);
+                            std::string sec;
+                            for (size_t k = 0; k < ruta.camino.size(); ++k) {
+                                if (k > 0) sec += " -> ";
+                                sec += std::to_string(ruta.camino[k]);
+                            }
+                            ImGui::TextDisabled("  %s", sec.c_str());
+                        } else {
+                            ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.35f, 1.0f), "[%d] %s (inalcanzable)",
+                                               ruta.destino, nom.c_str());
+                        }
+                    }
+                    ImGui::EndChild();
+                }
                 break;
             }
             case ModuloActivo::SegmentTree:
