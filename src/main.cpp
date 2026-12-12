@@ -15,6 +15,14 @@ enum class ModuloActivo {
     Dijkstra = 3
 };
 
+void cargar_fuente_imgui() {
+    ImGuiIO& io = ImGui::GetIO();
+    ImFontConfig cfg;
+    cfg.SizePixels = 15.0f;
+    cfg.PixelSnapH = true;
+    io.Fonts->AddFontDefaultVector(&cfg);
+}
+
 void aplicar_estilo_imgui() {
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowRounding = 8.0f;
@@ -202,6 +210,7 @@ int main() {
     SetWindowMinSize(1024, 640);
     SetTargetFPS(60);
 
+    rlImGuiSetLoadFontsCallback(cargar_fuente_imgui);
     rlImGuiSetup(true);
     aplicar_estilo_imgui();
 
