@@ -22,6 +22,7 @@ APP_SRCS := \
 	src/ui/UiCommon.cpp \
 	src/ui/VistaSegmentTree.cpp \
 	src/ui/VistaBusquedaBinaria.cpp \
+	src/ui/VistaDijkstra.cpp \
 	$(CORE_ALGO_SRCS)
 
 TEST_SRCS := \
