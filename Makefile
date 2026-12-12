@@ -19,6 +19,9 @@ CORE_ALGO_SRCS := \
 
 APP_SRCS := \
 	src/main.cpp \
+	src/ui/UiCommon.cpp \
+	src/ui/VistaSegmentTree.cpp \
+	src/ui/VistaBusquedaBinaria.cpp \
 	$(CORE_ALGO_SRCS)
 
 TEST_SRCS := \
