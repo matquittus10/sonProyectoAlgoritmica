@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 #include "core/Models.hpp"
+#include "animation/AnimationTrace.hpp"
 
 namespace logistica {
 
@@ -26,7 +27,8 @@ public:
 
     // Ejecuta Dijkstra desde 'nodo' usando set<pair<double,int>> pq (igual que Clase08-Dijkstra.cpp)
     // Complejidad: O((V + E) log V)
-    void DIJKSTRA(int nodo);
+    // Si 'traza' != nullptr, graba extracciones del min-heap, relajaciones y estado de dist[]/p[]/pq.
+    void DIJKSTRA(int nodo, TrazaDijkstra* traza = nullptr);
 
     // Reconstruye el camino minimo hacia 'destino' mediante el arreglo de predecesores p[]
     RutaOptima reconstruir_camino(int destino) const;

@@ -1,6 +1,7 @@
 #include <bits/stdc++.h>
 
 #include "core/Escenarios.hpp"
+#include "core/SistemaLogistico.hpp"
 #include "algorithms/SegmentTree.hpp"
 #include "algorithms/LoadBalancer.hpp"
 #include "algorithms/DijkstraRouter.hpp"
@@ -225,10 +226,106 @@ static void test_dijkstra() {
     cout << "[OK] Pruebas Modulo 3: Dijkstra con Trafico + Flujo Integrado\n";
 }
 
+static void test_trazas_y_sistema_logistico() {
+    // 1) Trazas de Segment Tree (query + update)
+    {
+        SegmentTreeDemanda st;
+        st.inicializar_segment_tree({5, 10, 15, 20, 25, 30, 35, 40});
+
+        TrazaSegmentTree traza_q;
+        NodoST res = st.consulta(2, 5, &traza_q);
+        assert(res.suma == 90 && res.maximo == 30);
+        assert(!traza_q.es_actualizacion);
+        assert(traza_q.pasos.size() >= 4);
+        assert(traza_q.resultado_final.suma == 90 && traza_q.resultado_final.maximo == 30);
+        assert(traza_q.pasos.back().arbol.size() == st.arbol().size());
+
+        TrazaSegmentTree traza_u;
+        st.actualizar(3, +12, &traza_u);
+        assert(traza_u.es_actualizacion);
+        assert(traza_u.pasos.size() >= 5);
+        assert(traza_u.pasos.back().valores_franjas[3] == 32);
+        assert(traza_u.resultado_final.suma == 192);
+    }
+
+    // 2) Trazas de Busqueda Binaria en la Respuesta
+    {
+        EscenarioLogistico esc = crear_escenario_dia_normal();
+        TrazaBusquedaBinaria traza_bb;
+        ResultadoBalanceo res = BalanceadorCarga::balancear(esc.pedidos, esc.repartidores_k, &traza_bb);
+
+        assert(traza_bb.capacidad_optima == res.capacidad_optima);
+        assert(traza_bb.iteraciones_totales == res.iteraciones);
+        assert(traza_bb.pasos.size() > 5);
+        assert(traza_bb.pasos.back().fase == FaseBB::SolucionFinal);
+        assert(traza_bb.pasos.back().mid == res.capacidad_optima);
+    }
+
+    // 3) Trazas de Dijkstra
+    {
+        EscenarioLogistico esc = crear_escenario_hora_pico();
+        DijkstraRouter router;
+        router.construir_grafo((int)esc.nodos.size(), esc.aristas);
+        TrazaDijkstra traza_d;
+        router.DIJKSTRA(esc.nodo_almacen, &traza_d);
+
+        assert(traza_d.pasos.size() > 10);
+        assert(traza_d.pasos.front().fase == FaseDijkstra::Inicializar);
+        assert(traza_d.pasos.back().fase == FaseDijkstra::Finalizado);
+        assert(traza_d.pasos.back().dist == router.distancias());
+        assert(traza_d.pasos.back().p == router.predecesores());
+        assert(traza_d.pasos.back().cola_pq.empty());
+    }
+
+    // 4) Reproductor de animacion
+    {
+        ReproductorAnimacion rep;
+        rep.cargar(5, true);
+        rep.velocidad = 2.0f;
+        assert(rep.paso_actual == 0 && rep.reproduciendo);
+        rep.actualizar(1.0f); // +2 pasos -> paso 2
+        assert(rep.paso_actual == 2);
+        rep.anterior();
+        assert(rep.paso_actual == 1 && !rep.reproduciendo);
+        rep.siguiente();
+        assert(rep.paso_actual == 2);
+        rep.ir_al_final();
+        assert(rep.paso_actual == 4);
+        rep.reiniciar();
+        assert(rep.paso_actual == 0);
+    }
+
+    // 5) Coordinador SistemaLogistico (flujo integrado + mutaciones en vivo)
+    {
+        SistemaLogistico sys;
+        sys.cargar_escenario(crear_escenario_hora_pico());
+        assert(sys.traza_st.pasos.size() > 0);
+        assert(sys.traza_bb.pasos.size() > 0);
+        assert(sys.traza_dijkstra.pasos.size() > 0);
+        assert(!sys.resumen_despacho.despachos.empty());
+
+        int pedidos_antes_f0 = sys.escenario.franjas[0].pedidos;
+        sys.agregar_pedido("PED-EXTRA", 0, 17, 7, "Industrial");
+        assert(sys.escenario.franjas[0].pedidos == pedidos_antes_f0 + 1);
+        assert(sys.seg_tree.valores()[0] == pedidos_antes_f0 + 1);
+
+        sys.ejecutar_actualizacion_demanda(8, +10, true, false);
+        assert(sys.traza_st.es_actualizacion);
+
+        ResumenDespacho res = sys.ejecutar_flujo_completo(6, 11, true, true);
+        assert(res.k_utilizado == res.k_sugerido);
+        assert(res.balanceo.capacidad_optima > 0);
+        assert((int)res.despachos.size() == res.k_utilizado);
+    }
+
+    cout << "[OK] Pruebas Etapa 3: Trazas de Animacion, Reproductor y SistemaLogistico\n";
+}
+
 int main() {
     test_segment_tree();
     test_busqueda_binaria();
     test_dijkstra();
+    test_trazas_y_sistema_logistico();
     cout << "Todas las pruebas unitarias pasaron exitosamente.\n";
     return 0;
 }
