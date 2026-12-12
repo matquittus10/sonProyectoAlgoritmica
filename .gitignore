@@ -1,0 +1,13 @@
+# Binarios y compilación
+build/
+*.exe
+*.o
+*.obj
+*.d
+
+# Archivos temporales y editores
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
