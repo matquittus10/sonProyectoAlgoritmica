@@ -2,7 +2,6 @@
 
 #include <bits/stdc++.h>
 #include "core/Models.hpp"
-#include "animation/AnimationTrace.hpp"
 
 namespace logistica {
 
@@ -25,10 +24,9 @@ public:
     // Construye el grafo dirigido G con peso positivo t = distancia * factor_trafico
     void construir_grafo(int nodos, const vector<AristaMapa>& aristas);
 
-    // Ejecuta Dijkstra desde 'nodo' usando set<pair<double,int>> pq (igual que Clase08-Dijkstra.cpp)
+    // Ejecuta Dijkstra desde 'nodo' usando set<pair<double,int>> pq (basado en Clase08-Dijkstra.cpp)
     // Complejidad: O((V + E) log V)
-    // Si 'traza' != nullptr, graba extracciones del min-heap, relajaciones y estado de dist[]/p[]/pq.
-    void DIJKSTRA(int nodo, TrazaDijkstra* traza = nullptr);
+    void DIJKSTRA(int nodo);
 
     // Reconstruye el camino minimo hacia 'destino' mediante el arreglo de predecesores p[]
     RutaOptima reconstruir_camino(int destino) const;

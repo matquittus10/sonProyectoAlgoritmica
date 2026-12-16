@@ -13,6 +13,7 @@ TEST_TARGET := $(BUILD_DIR)/test_algoritmos.exe
 CORE_ALGO_SRCS := \
 	src/core/Escenarios.cpp \
 	src/core/SistemaLogistico.cpp \
+	src/animation/AlgorithmTracer.cpp \
 	src/algorithms/SegmentTree.cpp \
 	src/algorithms/LoadBalancer.cpp \
 	src/algorithms/DijkstraRouter.cpp

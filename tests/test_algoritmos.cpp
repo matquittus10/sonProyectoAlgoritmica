@@ -2,6 +2,7 @@
 
 #include "core/Escenarios.hpp"
 #include "core/SistemaLogistico.hpp"
+#include "animation/AlgorithmTracer.hpp"
 #include "algorithms/SegmentTree.hpp"
 #include "algorithms/LoadBalancer.hpp"
 #include "algorithms/DijkstraRouter.hpp"
@@ -227,32 +228,33 @@ static void test_dijkstra() {
 }
 
 static void test_trazas_y_sistema_logistico() {
-    // 1) Trazas de Segment Tree (query + update)
+    // 1) Trazas de Segment Tree (query + update) generadas por AlgorithmTracer
     {
         SegmentTreeDemanda st;
-        st.inicializar_segment_tree({5, 10, 15, 20, 25, 30, 35, 40});
+        vector<int> inicial = {5, 10, 15, 20, 25, 30, 35, 40};
+        st.inicializar_segment_tree(inicial);
 
-        TrazaSegmentTree traza_q;
-        NodoST res = st.consulta(2, 5, &traza_q);
+        NodoST res = st.consulta(2, 5);
+        TrazaSegmentTree traza_q = AlgorithmTracer::trazar_consulta_st(st, 2, 5);
         assert(res.suma == 90 && res.maximo == 30);
         assert(!traza_q.es_actualizacion);
         assert(traza_q.pasos.size() >= 4);
-        assert(traza_q.resultado_final.suma == 90 && traza_q.resultado_final.maximo == 30);
+        assert(traza_q.resultado_final.suma == res.suma && traza_q.resultado_final.maximo == res.maximo);
         assert(traza_q.pasos.back().arbol.size() == st.arbol().size());
 
-        TrazaSegmentTree traza_u;
-        st.actualizar(3, +12, &traza_u);
+        TrazaSegmentTree traza_u = AlgorithmTracer::trazar_actualizacion_st(inicial, 3, +12);
+        st.actualizar(3, +12);
         assert(traza_u.es_actualizacion);
         assert(traza_u.pasos.size() >= 5);
-        assert(traza_u.pasos.back().valores_franjas[3] == 32);
-        assert(traza_u.resultado_final.suma == 192);
+        assert(traza_u.pasos.back().valores_franjas[3] == st.valores()[3]);
+        assert(traza_u.resultado_final.suma == st.arbol()[1].suma);
     }
 
     // 2) Trazas de Busqueda Binaria en la Respuesta
     {
         EscenarioLogistico esc = crear_escenario_dia_normal();
-        TrazaBusquedaBinaria traza_bb;
-        ResultadoBalanceo res = BalanceadorCarga::balancear(esc.pedidos, esc.repartidores_k, &traza_bb);
+        ResultadoBalanceo res = BalanceadorCarga::balancear(esc.pedidos, esc.repartidores_k);
+        TrazaBusquedaBinaria traza_bb = AlgorithmTracer::trazar_balanceo(esc.pedidos, esc.repartidores_k);
 
         assert(traza_bb.capacidad_optima == res.capacidad_optima);
         assert(traza_bb.iteraciones_totales == res.iteraciones);
@@ -266,8 +268,8 @@ static void test_trazas_y_sistema_logistico() {
         EscenarioLogistico esc = crear_escenario_hora_pico();
         DijkstraRouter router;
         router.construir_grafo((int)esc.nodos.size(), esc.aristas);
-        TrazaDijkstra traza_d;
-        router.DIJKSTRA(esc.nodo_almacen, &traza_d);
+        router.DIJKSTRA(esc.nodo_almacen);
+        TrazaDijkstra traza_d = AlgorithmTracer::trazar_dijkstra(router, esc.nodo_almacen);
 
         assert(traza_d.pasos.size() > 10);
         assert(traza_d.pasos.front().fase == FaseDijkstra::Inicializar);

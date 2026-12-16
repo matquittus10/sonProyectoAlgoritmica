@@ -66,7 +66,7 @@
 | ¿Cómo eligen `izq` y `der` en Búsqueda Binaria? | `src/algorithms/LoadBalancer.cpp` | `obtener_respuesta`: `max_element` y `accumulate` |
 | ¿Por qué `std::set` en Dijkstra? | `src/algorithms/DijkstraRouter.cpp` | `DIJKSTRA`: permite `decrease-key` con `pq.erase(...)` + `pq.insert(...)` |
 | ¿Cómo reconstruyen la ruta final? | `src/algorithms/DijkstraRouter.cpp` | `reconstruir_camino`: retrocede por `p[actual]` y aplica `reverse` |
-| ¿Cómo logran que la animación muestre el algoritmo real? | `src/animation/AnimationTrace.hpp` | Cada algoritmo emite snapshots reales (`PasoSegmentTree`, `PasoBusquedaBinaria`, `PasoDijkstra`) durante su propia ejecución |
+| ¿Cómo logran que la animación muestre el algoritmo real sin ensuciar el código? | `src/animation/AlgorithmTracer.cpp` | Los algoritmos puros viven limpios en `src/algorithms/`, y `AlgorithmTracer` genera los snapshots paso a paso (`PasoSegmentTree`, `PasoBusquedaBinaria`, `PasoDijkstra`) para el reproductor |
 | ¿Dónde se conectan los 3 módulos? | `src/core/SistemaLogistico.cpp` | `ejecutar_flujo_completo` (Módulo 1 → 2 → 3) |
 
 ---
@@ -85,5 +85,5 @@
    En `construir_grafo` filtramos pesos $\le 0$ porque una calle física siempre toma tiempo positivo ($t > 0$) y Dijkstra requiere pesos no negativos para garantizar optimalidad al extraer `*(pq.begin())`.
 6. **¿Cuál es la ventaja de usar `set<pair<double,int>>` frente a `priority_queue` estándar de C++?**  
    `std::priority_queue` no permite borrar elementos arbitrarios, por lo que acumula entradas obsoletas (requiriendo descartar duplicados al hacer `pop`). Con `std::set` borramos la distancia antigua en $O(\log V)$ antes de insertar la nueva, manteniendo la cola limpia (exactamente 1 entrada por nodo descubierto) y mucho más clara en la animación.
-7. **¿Por qué las animaciones no ralentizan los algoritmos cuando se corren en pruebas?**  
-   El puntero de traza (`Traza* traza = nullptr`) es opcional: en modo cálculo puro o pruebas unitarias es `nullptr` y no se copian snapshots.
+7. **¿Por qué las animaciones no ensucian ni ralentizan los algoritmos puros?**  
+   La lógica pura vive desacoplada en `src/algorithms/` (sin dependencias de animación ni UI), mientras que la grabación de pasos para la interfaz vive aparte en `src/animation/AlgorithmTracer.cpp` y solo se invoca cuando la UI solicita animar.

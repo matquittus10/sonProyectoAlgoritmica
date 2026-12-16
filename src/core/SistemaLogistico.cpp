@@ -1,4 +1,5 @@
 #include "SistemaLogistico.hpp"
+#include "animation/AlgorithmTracer.hpp"
 
 namespace logistica {
 
@@ -33,10 +34,11 @@ NodoST SistemaLogistico::ejecutar_consulta_demanda(int l, int r, bool grabar_tra
     rango_consulta_l = l;
     rango_consulta_r = r;
 
-    ultima_consulta_st = seg_tree.consulta(l, r, grabar_traza ? &traza_st : nullptr);
+    ultima_consulta_st = seg_tree.consulta(l, r);
     k_sugerido = seg_tree.sugerir_repartidores(l, r);
 
     if (grabar_traza) {
+        traza_st = AlgorithmTracer::trazar_consulta_st(seg_tree, l, r);
         player_st.cargar((int)traza_st.pasos.size(), auto_play);
     }
     reconstruir_resumen_despacho();
@@ -46,13 +48,19 @@ NodoST SistemaLogistico::ejecutar_consulta_demanda(int l, int r, bool grabar_tra
 void SistemaLogistico::ejecutar_actualizacion_demanda(int franja, int delta, bool grabar_traza, bool auto_play) {
     if (franja < 0 || franja >= (int)escenario.franjas.size()) return;
 
-    seg_tree.actualizar(franja, delta, grabar_traza ? &traza_st : nullptr);
+    vector<int> valores_antes;
+    if (grabar_traza) {
+        valores_antes = seg_tree.valores();
+    }
+
+    seg_tree.actualizar(franja, delta);
     escenario.franjas[franja].pedidos = seg_tree.valores()[franja];
 
     ultima_consulta_st = seg_tree.consulta(rango_consulta_l, rango_consulta_r);
     k_sugerido = seg_tree.sugerir_repartidores(rango_consulta_l, rango_consulta_r);
 
     if (grabar_traza) {
+        traza_st = AlgorithmTracer::trazar_actualizacion_st(valores_antes, franja, delta);
         player_st.cargar((int)traza_st.pasos.size(), auto_play);
     }
     reconstruir_resumen_despacho();
@@ -106,12 +114,9 @@ void SistemaLogistico::limpiar_pedidos() {
 
 ResultadoBalanceo SistemaLogistico::ejecutar_balanceo(bool grabar_traza, bool auto_play) {
     escenario.repartidores_k = max(1, escenario.repartidores_k);
-    ultimo_balanceo = BalanceadorCarga::balancear(
-        escenario.pedidos,
-        escenario.repartidores_k,
-        grabar_traza ? &traza_bb : nullptr
-    );
+    ultimo_balanceo = BalanceadorCarga::balancear(escenario.pedidos, escenario.repartidores_k);
     if (grabar_traza) {
+        traza_bb = AlgorithmTracer::trazar_balanceo(escenario.pedidos, escenario.repartidores_k);
         player_bb.cargar((int)traza_bb.pasos.size(), auto_play);
     }
     reconstruir_resumen_despacho();
@@ -125,8 +130,9 @@ void SistemaLogistico::ajustar_trafico_arista(int indice_arista, double nuevo_fa
 
 void SistemaLogistico::ejecutar_dijkstra(bool grabar_traza, bool auto_play) {
     router.construir_grafo((int)escenario.nodos.size(), escenario.aristas);
-    router.DIJKSTRA(escenario.nodo_almacen, grabar_traza ? &traza_dijkstra : nullptr);
+    router.DIJKSTRA(escenario.nodo_almacen);
     if (grabar_traza) {
+        traza_dijkstra = AlgorithmTracer::trazar_dijkstra(router, escenario.nodo_almacen);
         player_dijkstra.cargar((int)traza_dijkstra.pasos.size(), auto_play);
     }
     reconstruir_resumen_despacho();

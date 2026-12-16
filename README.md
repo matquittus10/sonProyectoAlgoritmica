@@ -41,12 +41,13 @@ sonProyectoAlgoritmica/
 │   │   ├── Models.hpp              # Estructuras de dominio (Franja, Pedido, Nodo, Arista)
 │   │   ├── Escenarios.hpp / .cpp   # Escenarios predefinidos (Hora Pico N=16, Normal N=8)
 │   │   └── SistemaLogistico.hpp/.cpp # Coordinador del flujo integrado (1 -> 2 -> 3)
-│   ├── algorithms/
+│   ├── algorithms/                 # Algoritmos puros (sin código de UI ni animación)
 │   │   ├── SegmentTree.hpp / .cpp  # Módulo 1: Segment Tree (suma + max)
 │   │   ├── LoadBalancer.hpp / .cpp # Módulo 2: Búsqueda Binaria en la Respuesta
 │   │   └── DijkstraRouter.hpp/.cpp # Módulo 3: Dijkstra con set pq y parent[]
 │   ├── animation/
 │   │   ├── AnimationTrace.hpp      # Snapshots paso a paso de los 3 algoritmos
+│   │   ├── AlgorithmTracer.hpp/.cpp# Grabador paso a paso desacoplado de src/algorithms/
 │   │   └── Reproductor.hpp         # Controlador unificado Play/Pausa/Paso/Velocidad
 │   ├── ui/
 │   │   ├── UiCommon.hpp / .cpp     # Paleta de colores y reproductor ImGui
